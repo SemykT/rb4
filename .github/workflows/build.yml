@@ -25,9 +25,15 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install pyinstaller
 
+          if ($LASTEXITCODE -ne 0) {
+            throw "Dependency installation failed!"
+          }
+
       - name: Build EXE
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+
           $pyinstallerArgs = @(
             "--onefile"
             "--noconsole"
@@ -49,20 +55,24 @@ jobs:
             "win32process"
             "--hidden-import"
             "win32security"
-            "--icon=icon.ico"
             "src/main.py"
           )
 
           pyinstaller @pyinstallerArgs
 
-          if (!(Test-Path "dist/RobRun-ESP.exe")) {
-            throw "EXE build failed! File not found."
+          if ($LASTEXITCODE -ne 0) {
+            throw "PyInstaller build failed!"
           }
 
-          Write-Host "EXE successfully built!"
+          if (!(Test-Path "dist/RobRun-ESP.exe")) {
+            throw "EXE file was not created!"
+          }
+
+          Write-Host "SUCCESS: RobRun-ESP.exe created!"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: RobRun-ESP-EXE
           path: dist/RobRun-ESP.exe
+          if-no-files-found: error
