@@ -8,35 +8,61 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    
+
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
-    
-    - name: Install dependencies
-      run: |
-        pip install -r requirements.txt
-    
-    - name: Build EXE
-      run: |
-        pyinstaller --onefile --noconsole --name "RobRun-ESP" ^
-          --add-data "src;src" ^
-          --hidden-import pymem ^
-          --hidden-import cv2 ^
-          --hidden-import numpy ^
-          --hidden-import win32api ^
-          --hidden-import win32con ^
-          --hidden-import win32process ^
-          --hidden-import win32security ^
-          --icon=icon.ico ^
-          src/main.py
-    
-    - name: Upload artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: RobRun-ESP-EXE
-        path: dist/RobRun-ESP.exe
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pyinstaller
+
+      - name: Build EXE
+        shell: pwsh
+        run: |
+          $pyinstallerArgs = @(
+            "--onefile"
+            "--noconsole"
+            "--name"
+            "RobRun-ESP"
+            "--add-data"
+            "src;src"
+            "--hidden-import"
+            "pymem"
+            "--hidden-import"
+            "cv2"
+            "--hidden-import"
+            "numpy"
+            "--hidden-import"
+            "win32api"
+            "--hidden-import"
+            "win32con"
+            "--hidden-import"
+            "win32process"
+            "--hidden-import"
+            "win32security"
+            "--icon=icon.ico"
+            "src/main.py"
+          )
+
+          pyinstaller @pyinstallerArgs
+
+          if (!(Test-Path "dist/RobRun-ESP.exe")) {
+            throw "EXE build failed! File not found."
+          }
+
+          Write-Host "EXE successfully built!"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RobRun-ESP-EXE
+          path: dist/RobRun-ESP.exe
