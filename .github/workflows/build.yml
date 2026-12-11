@@ -22,11 +22,13 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
+
           python -m pip install -r requirements.txt
+
           python -m pip install pyinstaller
 
           if ($LASTEXITCODE -ne 0) {
-            throw "Dependency installation failed!"
+            throw "Dependencies installation failed!"
           }
 
       - name: Build EXE
@@ -37,26 +39,56 @@ jobs:
           $pyinstallerArgs = @(
             "--onefile"
             "--noconsole"
+            "--clean"
             "--name"
             "RobRun-ESP"
+
+            "--paths"
+            "src"
+
             "--add-data"
             "src;src"
+
+            "--hidden-import"
+            "memory"
+
+            "--hidden-import"
+            "bypass"
+
+            "--hidden-import"
+            "esp"
+
+            "--hidden-import"
+            "menu"
+
+            "--hidden-import"
+            "offsets"
+
             "--hidden-import"
             "pymem"
+
             "--hidden-import"
             "cv2"
+
             "--hidden-import"
             "numpy"
+
             "--hidden-import"
             "win32api"
+
             "--hidden-import"
             "win32con"
+
             "--hidden-import"
             "win32process"
+
             "--hidden-import"
             "win32security"
+
             "src/main.py"
           )
+
+          Write-Host "Starting PyInstaller..."
 
           pyinstaller @pyinstallerArgs
 
@@ -68,7 +100,9 @@ jobs:
             throw "EXE file was not created!"
           }
 
-          Write-Host "SUCCESS: RobRun-ESP.exe created!"
+          Write-Host "================================"
+          Write-Host "RobRun-ESP.exe BUILD SUCCESSFUL"
+          Write-Host "================================"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -76,3 +110,4 @@ jobs:
           name: RobRun-ESP-EXE
           path: dist/RobRun-ESP.exe
           if-no-files-found: error
+          retention-days: 7
